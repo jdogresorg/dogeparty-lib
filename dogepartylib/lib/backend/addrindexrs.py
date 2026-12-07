@@ -278,6 +278,7 @@ class AddrIndexRsThread (threading.Thread):
         self.lastId = 0
         self.message_to_send = None
         self.message_result = None
+        self.send_lock = threading.Lock()
         self.is_killed = False
 
     def stop(self):
@@ -354,15 +355,16 @@ class AddrIndexRsThread (threading.Thread):
         logging.info('AddrIndexRs socket closed normally')
 
     def send(self, msg):
-        self.locker.acquire()
-        if not("kill" in msg):
-            msg["id"] = self.lastId
-            self.lastId += 1
-            self.message_to_send = (json.dumps(msg) + "\n").encode('utf8')
-        self.locker.notify()
-        self.locker.wait()
-        self.locker.release()
-        return self.message_result
+        with self.send_lock:
+            self.locker.acquire()
+            if not("kill" in msg):
+                msg["id"] = self.lastId
+                self.lastId += 1
+                self.message_to_send = (json.dumps(msg) + "\n").encode('utf8')
+            self.locker.notify()
+            self.locker.wait()
+            self.locker.release()
+            return self.message_result
 
 
 _backend = None
