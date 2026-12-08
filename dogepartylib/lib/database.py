@@ -83,7 +83,6 @@ def get_connection(read_only=True, foreign_keys=True, integrity_check=True):
         db = apsw.Connection(config.DATABASE, flags=apsw.SQLITE_OPEN_READONLY)
     else:
         db = apsw.Connection(config.DATABASE)
-    db.setbusytimeout(5000)
     cursor = db.cursor()
 
     # For integrity, security.
@@ -128,18 +127,6 @@ def get_connection(read_only=True, foreign_keys=True, integrity_check=True):
 
     cursor.close()
     return db
-
-def refresh_mempool(db, cursor, xdp_mempool):
-    try:
-        with db:
-            cursor.execute('''DELETE FROM mempool''')
-            for tx_hash, new_message in xdp_mempool:
-                new_message['tx_hash'] = tx_hash
-                cursor.execute('''INSERT INTO mempool VALUES(:tx_hash, :command, :category, :bindings, :timestamp)''', new_message)
-    except apsw.BusyError as e:
-        logger.warning('Database is busy; skipping mempool refresh: %s', e)
-        return False
-    return True
 
 def version(db):
     cursor = db.cursor()
